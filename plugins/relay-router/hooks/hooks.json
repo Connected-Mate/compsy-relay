@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$PLUGIN_ROOT/scripts/user_prompt_submit.py\"",
+            "timeout": 3,
+            "statusMessage": "Preparing Relay routing advice"
+          }
+        ]
+      }
+    ]
+  }
+}

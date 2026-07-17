@@ -1,0 +1,45 @@
+#!/usr/bin/env zsh
+set -euo pipefail
+umask 077
+
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+ALLOW_UNPROFILED=false
+if [[ "${1:-}" == "--allow-unprofiled" ]]; then
+  ALLOW_UNPROFILED=true
+  shift
+fi
+if (( $# > 1 )); then
+  print -u2 "Usage: $0 [--allow-unprofiled] [model-tag]"
+  exit 2
+fi
+
+MODEL_NAME="${1:-qwen3:4b}"
+MIN_FREE_GIB="${RELAY_MIN_FREE_GIB:-12}"
+SUPPORTED_MODELS=("qwen3:0.6b" "qwen3:1.7b" "qwen3:4b" "qwen3:8b" "gemma3:4b")
+
+if [[ "$ALLOW_UNPROFILED" != true ]] && (( ${SUPPORTED_MODELS[(Ie)$MODEL_NAME]} == 0 )); then
+  print -u2 "Refusing an unprofiled model tag: $MODEL_NAME"
+  print -u2 "Use one of: ${SUPPORTED_MODELS[*]}"
+  print -u2 "After checking disk, licence and memory needs, override explicitly with: $0 --allow-unprofiled $MODEL_NAME"
+  exit 3
+fi
+
+AVAILABLE_KIB="$(df -Pk "$ROOT_DIR" | awk 'NR == 2 { print $4 }')"
+REQUIRED_KIB=$(( MIN_FREE_GIB * 1024 * 1024 ))
+
+if (( AVAILABLE_KIB < REQUIRED_KIB )); then
+  print -u2 "Refusing download: less than ${MIN_FREE_GIB} GiB remain free on the project volume."
+  exit 3
+fi
+
+if ! curl --noproxy '*' --fail --silent --max-time 2 http://127.0.0.1:11435/api/tags >/dev/null; then
+  print -u2 "The isolated server is not running. In another terminal run: $ROOT_DIR/bin/serve-local-ollama"
+  exit 2
+fi
+
+export OLLAMA_HOST="127.0.0.1:11435"
+export OLLAMA_MODELS="$ROOT_DIR/.state/ollama-models"
+export OLLAMA_NO_CLOUD=1
+print "Downloading $MODEL_NAME into the isolated Relay model store."
+print "This explicitly downloads model weights from the configured Ollama registry; inference stays local."
+ollama pull "$MODEL_NAME"

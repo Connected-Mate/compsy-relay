@@ -1,0 +1,55 @@
+# All values are project-local. This file never changes ~/.codex, ~/.claude,
+# shell aliases, or the globally managed Ollama model directory.
+
+[policy]
+# economy | balanced | quality. The router can promote a high-risk task above
+# this preference, but marks the decision for user review.
+mode = "balanced"
+# off | heuristic | local. "local" requires explicit privacy consent below.
+enhancer = "heuristic"
+local_prompt_processing_allowed = false
+max_prompt_chars_for_local_model = 12000
+
+[local_model]
+# The bundled launcher binds a dedicated Ollama server to this loopback port.
+base_url = "http://127.0.0.1:11435"
+# Recommendation for a 24 GB Apple-silicon Mac when prompt rewriting is enabled.
+# Use qwen3:1.7b on 8–16 GB machines. Nothing is downloaded by setup.
+model = "qwen3:4b"
+timeout_seconds = 20
+
+[targets.codex]
+command = "codex"
+# A wrapper only controls the initial turn. Subsequent interactive turns remain
+# native to the selected CLI until a full app-server client is introduced.
+session_scope = "initial-turn"
+
+[targets.codex.models]
+economy = "gpt-5.4-mini"
+balanced = "gpt-5.4-mini"
+quality = "gpt-5.4"
+
+[targets.claude]
+command = "claude"
+session_scope = "initial-turn"
+
+[targets.claude.models]
+economy = "haiku"
+balanced = "sonnet"
+quality = "opus"
+
+[routing]
+# Routing is deliberately conservative. Keywords are signals, never policy.
+security_keywords = ["security", "sécurité", "vulnerability", "vulnérabilité", "auth", "authentication", "permission", "secret", "credential", "rgpd", "gdpr", "production", "incident"]
+architecture_keywords = ["architecture", "architect", "migrate", "migration", "refactor", "refonte", "design system", "roadmap", "benchmark", "research", "recherche", "analyse", "implement", "implémente", "build", "construis"]
+simple_keywords = ["rename", "renomme", "format", "formatter", "typo", "explain", "explique", "where is", "où est", "what is", "quelle est"]
+
+[execution]
+# On a real Codex run, Relay sets CODEX_HOME and CODEX_SQLITE_HOME to this
+# project-local directory. The first run will therefore ask for a separate
+# Codex login rather than read or write the user's normal ~/.codex state.
+isolate_codex_state = true
+codex_state_dir = ".state/codex-home"
+# Remove inherited provider keys and proxy variables from launched Codex
+# sessions. Set false only when an explicit, reviewed integration needs them.
+sanitize_environment = true

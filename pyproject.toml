@@ -1,0 +1,41 @@
+[project]
+name = "compsy-relay"
+version = "0.2.0"
+description = "Privacy-first local prompt router for Codex and Claude Code"
+requires-python = ">=3.11"
+dependencies = []
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Compsy" }]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Build Tools",
+]
+
+[project.urls]
+Homepage = "https://github.com/Connected-Mate/compsy-relay"
+Repository = "https://github.com/Connected-Mate/compsy-relay"
+Issues = "https://github.com/Connected-Mate/compsy-relay/issues"
+
+[project.scripts]
+relay = "prompt_router.cli:main"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.relay]
+package_root = "src"

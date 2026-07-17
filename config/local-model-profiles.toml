@@ -1,0 +1,30 @@
+# Catalogue local, non exécutable : choisir un seul profil à la fois.
+# « Jammer » étant ambigu, Relay part de Qwen et documente Gemma comme variante.
+
+[profiles.apple_silicon_8gb]
+model = "qwen3:0.6b"
+role = "classification only"
+enhancer = "heuristic"
+
+[profiles.apple_silicon_16gb]
+model = "qwen3:1.7b"
+role = "classification and brief rewrite"
+enhancer = "local"
+
+[profiles.apple_silicon_24gb]
+model = "qwen3:4b"
+role = "classification and structured rewrite"
+enhancer = "local"
+
+[profiles.apple_silicon_32gb_plus]
+model = "qwen3:8b"
+role = "optional quality rewrite after evaluation"
+enhancer = "local"
+
+[alternatives.gemma]
+model = "gemma3:4b"
+note = "Evaluate separately; review Google Gemma terms before redistribution."
+
+[cross_platform]
+runtime = "llama.cpp server + GGUF"
+note = "Preferred production fallback for macOS, Windows, and Linux."

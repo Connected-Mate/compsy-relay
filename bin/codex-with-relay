@@ -1,0 +1,13 @@
+#!/usr/bin/env zsh
+set -euo pipefail
+umask 077
+
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+command -v codex >/dev/null || { print -u2 "Codex CLI is required but not installed."; exit 2; }
+
+mkdir -p "$ROOT_DIR/.state/codex-home"
+chmod 700 "$ROOT_DIR/.state" "$ROOT_DIR/.state/codex-home"
+export CODEX_HOME="$ROOT_DIR/.state/codex-home"
+export CODEX_SQLITE_HOME="$ROOT_DIR/.state/codex-home/sqlite"
+export RELAY_PROJECT_ROOT="$ROOT_DIR"
+exec codex "$@"

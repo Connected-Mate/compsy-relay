@@ -1,0 +1,18 @@
+{
+  "name": "relay-router",
+  "version": "0.2.0+codex.20260717154159",
+  "description": "Project-local Relay Router advisory hook for Codex.",
+  "author": {
+    "name": "Compsy local laboratory"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Relay Router",
+    "shortDescription": "Preview local routing advice in Codex.",
+    "longDescription": "Adds a trusted, project-local advisory hook. It never changes a user prompt or model automatically.",
+    "developerName": "Compsy local laboratory",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": "Use the Relay Router skill to preview a privacy-preserving local routing plan for this task."
+  }
+}

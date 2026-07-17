@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$RELAY_PROJECT_ROOT/integrations/claude-code/hooks/user_prompt_submit.py\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  }
+}

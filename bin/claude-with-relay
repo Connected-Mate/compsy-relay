@@ -1,0 +1,9 @@
+#!/usr/bin/env zsh
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+command -v claude >/dev/null || { print -u2 "Claude Code is required but not installed."; exit 2; }
+
+# This uses an additional project file; it never writes ~/.claude.
+export RELAY_PROJECT_ROOT="$ROOT_DIR"
+exec claude --setting-sources project --settings "$ROOT_DIR/integrations/claude-code/settings.json" "$@"

@@ -1,0 +1,18 @@
+#!/usr/bin/env zsh
+set -euo pipefail
+umask 077
+
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+PYTHON_BIN="$ROOT_DIR/.venv/bin/python"
+if [[ ! -x "$PYTHON_BIN" ]]; then
+  print -u2 "Run $ROOT_DIR/bin/bootstrap first."
+  exit 2
+fi
+
+mkdir -p "$ROOT_DIR/.state/pip-cache"
+chmod 700 "$ROOT_DIR/.state" "$ROOT_DIR/.state/pip-cache"
+export PIP_CACHE_DIR="$ROOT_DIR/.state/pip-cache"
+
+"$PYTHON_BIN" -m pip install --disable-pip-version-check --no-deps "$ROOT_DIR"
+"$ROOT_DIR/.venv/bin/relay" --config "$ROOT_DIR/config/router.toml" doctor >/dev/null
+print "Package build and console entry point verified with a project-local pip cache."

@@ -1,0 +1,19 @@
+#!/usr/bin/env zsh
+set -euo pipefail
+umask 077
+
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+command -v ollama >/dev/null || { print -u2 "Ollama is required but not installed."; exit 2; }
+
+mkdir -p "$ROOT_DIR/.state/ollama-models"
+chmod 700 "$ROOT_DIR/.state" "$ROOT_DIR/.state/ollama-models"
+export OLLAMA_HOST="127.0.0.1:11435"
+export OLLAMA_MODELS="$ROOT_DIR/.state/ollama-models"
+export OLLAMA_NO_CLOUD=1
+export NO_PROXY="127.0.0.1,localhost,::1"
+unset OLLAMA_API_KEY
+
+print "Starting an isolated Ollama instance at http://$OLLAMA_HOST"
+print "Models are stored only in: $OLLAMA_MODELS"
+print "Ollama cloud features are disabled for this process."
+exec ollama serve

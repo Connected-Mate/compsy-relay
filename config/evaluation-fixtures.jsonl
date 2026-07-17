@@ -1,0 +1,4 @@
+{"target":"codex","prompt":"Rename the variable total to subtotal in src/cart.py and run the focused test.","expected_tier":"economy"}
+{"target":"codex","prompt":"Design and implement a migration from the legacy authentication system, include rollback, tests, and an architecture decision record.","expected_tier":"quality"}
+{"target":"claude","prompt":"Explain what this TypeScript error means: Property x does not exist on type Y.","expected_tier":"economy"}
+{"target":"claude","prompt":"Audit the production authorization flow for vulnerabilities and propose a minimally invasive remediation plan.","expected_tier":"quality"}
