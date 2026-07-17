@@ -34,7 +34,10 @@ class CliTests(unittest.TestCase):
         self.assertIn("Rename a variable.", plan["prompt"]["text"])
 
     def test_execute_option_before_prompt_reaches_subprocess(self):
-        with patch("prompt_router.cli.subprocess.run", return_value=SimpleNamespace(returncode=0)) as run:
+        with (
+            patch("prompt_router.cli.shutil.which", return_value="/usr/bin/codex"),
+            patch("prompt_router.cli.subprocess.run", return_value=SimpleNamespace(returncode=0)) as run,
+        ):
             code, _stdout, stderr = self._run("run", "codex", "--execute", "Explain", "this", "error?")
         self.assertEqual(code, 0, stderr)
         invocation = run.call_args.args[0]
