@@ -1,53 +1,116 @@
-# Architecture retenue
+# Architecture and product boundary
 
-## Principe
+## Core idea
 
-Relay n’est ni un proxy de clés API ni un modèle de remplacement pour Codex ou Claude Code. C’est une couche de décision locale, bornée à un catalogue de modèles autorisés et à une transformation de prompt consentie.
+Relay is neither an API-key proxy nor a substitute model for Codex CLI or
+Claude Code. It is a local decision layer with a small, versioned policy: it
+classifies one user prompt, maps it to a configured model candidate, and may add
+an advisory structure before a target CLI is launched.
 
 ```mermaid
 flowchart LR
-    U["Prompt utilisateur"] --> R["Relay local\nclassifieur + politique"]
-    R --> P{"Réécriture utile\net consentie ?"}
-    P -- "non" --> A["Adaptateur Codex / Claude"]
-    P -- "oui, boucle locale" --> L["LLM local\n127.0.0.1 seulement"]
-    L --> A
-    A --> C["Codex App Server / CLI"]
-    A --> H["Claude Agent SDK / CLI"]
-    R --> V["Aperçu, confiance,\noverride manuel"]
+    U["User prompt"] --> R["Relay local policy\nclassifier + selected tier"]
+    R --> E{"Local structuring\nallowed and useful?"}
+    E -- "No" --> P["Redacted plan preview\nmanual override / review"]
+    E -- "Yes" --> L["Optional local model\nliteral loopback HTTP only"]
+    L --> P
+    P --> X{"Explicit --execute?"}
+    X -- "No" --> S["No provider call"]
+    X -- "Yes" --> C["Codex CLI first turn\n--model candidate"]
+    X -- "Yes" --> H["Claude Code first turn\n--model candidate"]
+    C -. "advisory hook only" .-> A["Later native turns"]
+    H -. "advisory hook only" .-> A
 ```
 
-## Trois surfaces, trois promesses
+## Three surfaces, three promises
 
-| Surface | Fonction | Limite assumée |
+| Surface | Current function | Explicit limitation |
 | --- | --- | --- |
-| `bin/relay` | MVP utilisable : route et améliore le premier tour | Ne voit pas les tours ultérieurs du TUI natif |
-| Hooks / plugins | Affiche une recommandation, ajoute du contexte court | Ne remplace pas le prompt et ne commute pas le modèle |
-| Interface compagnon SDK | Produit cible : intercepte chaque tour et choisit `model`/`effort` avant l’envoi | À construire après les évaluations et tests de session |
+| `bin/relay` | Plans and optionally launches the first Codex/Claude turn | It does not see later native interactive turns. |
+| Codex plugin / Claude hook | Adds a short route recommendation to `UserPromptSubmit` | It cannot contractually replace a prompt or change the active model. |
+| Persistent SDK/App Server client | Intended future product: receive each message before it is sent | Not implemented in this repository; it must be evaluated as a separate session client. |
 
-## Moteur de décision
+Calling the hooks “interception” would be misleading. They are advisory context
+mechanisms. The only model selection performed by the current MVP is the
+`--model` argument on a reviewed initial launch.
 
-1. Un classifieur déterministe détecte le risque, la portée, la longueur et les indices de complexité.
-2. La politique applique un plafond choisi par l’utilisateur : `economy`, `balanced` ou `quality`. Elle ne dégrade jamais une tâche à risque.
-3. Le catalogue cible associe le profil à un modèle disponible : `gpt-5.4-mini`/`gpt-5.4` pour Codex et `haiku`/`sonnet`/`opus` pour Claude.
-4. Les prompts courts restent inchangés. Les demandes complexes reçoivent une structure compacte, sans inventer d’exigence.
-5. Un LLM local ne peut intervenir qu’après consentement, uniquement via une
-   URL HTTP littérale de boucle locale, sans proxy ni redirection et après un
-   filtrage de motifs de secrets.
-6. Sa sortie est une proposition encadrée : la demande originale est conservée
-   verbatim comme source de vérité, afin qu’une réécriture ne puisse pas effacer
-   une contrainte utilisateur.
-7. L’utilisateur reçoit un aperçu masqué par défaut, la confiance et les
-   avertissements avant une invocation externe.
+Relay 0.3 also uses Codex App Server `model/list` as an explicit discovery
+command. That verifies the current local catalogue before the policy proposes a
+Codex candidate; it does not yet turn Relay into a persistent App Server client
+or allow it to control every native TUI turn.
 
-Les identifiants de modèle sont **des candidats**, pas des garanties. L’accès dépend du compte, de l’organisation et de la version de chaque CLI. Le produit complet doit interroger les catalogues disponibles au démarrage (notamment `model/list` côté Codex App Server) avant de les proposer.
+## Decision path
 
-## Pourquoi ne pas réentraîner dès maintenant
+1. A deterministic classifier inspects explicit policy keywords, prompt length,
+   technical-context markers, and simple-task signals.
+2. It assigns `economy`, `balanced`, or `quality`, with a review flag and a
+   policy confidence signal. High-risk and complex cases remain `quality`; a
+   user economy preference cannot lower them.
+3. The target catalogue maps that tier to a string in
+   `config/router.toml`. Those strings are candidates, not verified provider
+   availability. The target account, organisation, and CLI version decide
+   whether a candidate can run.
+   A user can explicitly request `--tier` or `--model` for the first launch;
+   the former still cannot lower an already-`quality` route and the latter is
+   not availability-checked by Relay.
+4. For non-trivial prompts, the heuristic enhancer adds compact delivery
+   discipline without inventing requirements. Short bounded requests stay
+   unchanged.
+5. A local model can be used only after explicit consent. It can call only a
+   literal loopback HTTP endpoint, without a proxy or redirects, and is skipped
+   when a possible secret or a size limit is detected.
+6. A local rewrite is wrapped with the original prompt as the source of truth.
+   It is a proposed structure, not an instruction with higher authority.
+7. The user sees a redacted preview by default. Provider execution requires
+   `--execute`.
 
-La connaissance des modèles distants change plus vite qu’un jeu de poids. Elle doit vivre dans un catalogue versionné et une politique mesurable. Le réentraînement n’est justifié qu’après avoir démontré, sur un jeu tenu à part, qu’un LoRA apporte une amélioration stable face aux règles + petit modèle local. Avant cela, il ferait surtout augmenter le coût, la dette de maintenance et le risque de surapprentissage aux prompts internes.
+The classifier is not trained on provider outcomes, does not predict token
+counts, and does not model context-cache effects. Its confidence must not be
+presented as the probability that a selected model is optimal.
 
-## Chemin produit
+## Evidence surfaces in the current CLI
 
-1. **Shadow mode** : proposer le modèle et mesurer les overrides, sans changer automatiquement quoi que ce soit.
-2. **Wrapper premier tour** : déjà implémenté ici, avec confirmation explicite.
-3. **Client SDK local** : session persistante, hystérésis de modèle et budget de cache; c’est la voie recommandée pour la sélection par tour.
-4. **Proxy Codex optionnel** : `openai_base_url` supporte le cas d’un router, mais un proxy Responses/SSE complet est une surface de sécurité et de compatibilité importante; il ne doit pas précéder les mesures du MVP.
+Relay separates three different questions that are often incorrectly combined:
+
+| Command | What it can establish | What it cannot establish |
+| --- | --- | --- |
+| `relay models list/status/recommend` | The versioned local-helper catalogue, a conservative RAM recommendation, and tags visible to the direct loopback runtime | Provider model access, local-model quality, or the best model for a task |
+| `relay evaluate` | Agreement between the deterministic policy and the repository's labelled routing fixtures | Provider task success, tokens, cost, or universal routing correctness |
+| `relay benchmark schema/report` | The format and descriptive comparison of paired, recorded provider runs | A result without real matched runs, quality judgement, or a general token-saving guarantee |
+
+Headless `relay run ... --headless --execute --record ...` runs a bounded
+provider surface and stores aggregate measurement fields only when explicitly
+requested. It does not collect raw prompt text or turn an initial-turn launcher
+into a persistent per-message router.
+
+## Why a local model is optional
+
+Model knowledge changes more quickly than local weights. The durable components
+are a transparent catalogue, explicit policy, overrides, and measurable
+evaluation. A small local model may help turn a complex request into a clearer
+draft, but it also adds latency and text. It can make total token use worse.
+
+Training or fine-tuning a router is not justified until a held-out evaluation
+shows a stable improvement over the deterministic baseline and a small local
+model. Any future training corpus must be consented, anonymised, versioned, and
+kept separate from private prompts.
+
+## Product path
+
+1. **Shadow mode:** make a recommendation and record an opt-in human override;
+   do not apply it automatically.
+2. **Reviewed first-turn launcher:** the current implementation. It requires
+   `--execute` after a preview, has explicit first-turn overrides, and offers
+   a bounded headless measurement surface.
+3. **Persistent local session client:** use the appropriate documented Codex
+   App Server/SDK and Claude SDK/API surface to receive every message before it
+   is sent. Include a model-availability check, hysteresis, cache-aware
+   switching budget, and a safe fallback to the current model.
+4. **Only then consider automatic switching:** enable it per task class after
+   non-inferiority and total-cost evidence on held-out tasks. A proxy is a
+   separate security and compatibility project, not a shortcut around this
+   evaluation.
+
+The correct near-term objective is not “the right model every time.” It is a
+reviewable policy whose errors, overrides, task outcomes, and total cost can be
+measured and improved.

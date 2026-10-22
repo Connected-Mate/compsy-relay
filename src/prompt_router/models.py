@@ -26,6 +26,7 @@ class RoutePlan:
     target: str
     command: str
     selected_model: str
+    model_source: str
     classification: Classification
     prompt: PromptResult
     raw_prompt_chars: int

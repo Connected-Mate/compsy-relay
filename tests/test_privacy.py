@@ -34,7 +34,9 @@ class PrivacyTests(unittest.TestCase):
         config = copy.deepcopy(self.config)
         config["policy"]["enhancer"] = "local"
         config["policy"]["local_prompt_processing_allowed"] = True
-        prompt = "Review this key: sk-" + "a" * 24
+        # Keep this task outside the bounded-task fast path so this test
+        # verifies the secret guard itself rather than the no-local-work rule.
+        prompt = "Audit this security credential: sk-" + "a" * 24
         result = enhance(prompt, classify(prompt, config), config)
         self.assertFalse(result.local_processing_used)
         self.assertTrue(any("possible OpenAI-style API key" in warning for warning in result.warnings))

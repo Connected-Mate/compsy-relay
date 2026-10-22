@@ -1,6 +1,6 @@
 {
   "name": "relay-router",
-  "version": "0.2.0+codex.20260717154159",
+  "version": "0.3.0+codex.20260717182229",
   "description": "Project-local Relay Router advisory hook for Codex.",
   "author": {
     "name": "Compsy local laboratory"

@@ -1,30 +1,57 @@
-# Catalogue local, non exécutable : choisir un seul profil à la fois.
-# « Jammer » étant ambigu, Relay part de Qwen et documente Gemma comme variante.
+# Versioned local helper-model catalogue.  These models never replace the
+# Codex or Claude provider model: they are optional, local-only classifiers and
+# prompt editors.  "Jammer" is not a verifiable model name, so it is not used.
 
-[profiles.apple_silicon_8gb]
-model = "qwen3:0.6b"
-role = "classification only"
-enhancer = "heuristic"
+[catalog]
+runtime = "Ollama on a direct loopback endpoint"
+purpose = "Optional local classification and prompt structuring; never provider-model substitution."
 
-[profiles.apple_silicon_16gb]
-model = "qwen3:1.7b"
-role = "classification and brief rewrite"
-enhancer = "local"
+[models.qwen3_0_6b]
+id = "qwen3:0.6b"
+role = "Classification experiments only; keep prompt enhancement heuristic."
+recommended_memory_gib = 8
+download_note = "Smallest catalogue option; check the transfer size displayed by Ollama before confirming."
+recommendation = "Use on an 8 GB machine only for routing experiments, not as a quality rewrite model."
+rank = 1
+platforms = ["macOS Apple silicon", "Linux", "Windows"]
+license_note = "Review the upstream Qwen licence and model card before redistribution."
 
-[profiles.apple_silicon_24gb]
-model = "qwen3:4b"
-role = "classification and structured rewrite"
-enhancer = "local"
+[models.qwen3_1_7b]
+id = "qwen3:1.7b"
+role = "Classification and short, conservative prompt structuring."
+recommended_memory_gib = 16
+download_note = "Lightweight option; check the transfer size displayed by Ollama before confirming."
+recommendation = "Best initial local-model trial for roughly 12–16 GB of available memory."
+rank = 2
+platforms = ["macOS Apple silicon", "Linux", "Windows"]
+license_note = "Review the upstream Qwen licence and model card before redistribution."
 
-[profiles.apple_silicon_32gb_plus]
-model = "qwen3:8b"
-role = "optional quality rewrite after evaluation"
-enhancer = "local"
+[models.qwen3_4b]
+id = "qwen3:4b"
+role = "Classification and structured rewrites with the original prompt preserved."
+recommended_memory_gib = 24
+download_note = "Standard recommendation for this 24 GB Apple-silicon lab; check the transfer size displayed by Ollama before confirming."
+recommendation = "Recommended starting point on this project machine after the local privacy and quality checks pass."
+rank = 3
+platforms = ["macOS Apple silicon", "Linux", "Windows"]
+license_note = "Review the upstream Qwen licence and model card before redistribution."
 
-[alternatives.gemma]
-model = "gemma3:4b"
-note = "Evaluate separately; review Google Gemma terms before redistribution."
+[models.qwen3_8b]
+id = "qwen3:8b"
+role = "Optional A/B comparison for higher-quality local rewrites."
+recommended_memory_gib = 32
+download_note = "Larger download and memory footprint; install only for a measured comparison."
+recommendation = "Do not make this the default until held-out prompt-quality and latency tests show a benefit."
+rank = 4
+platforms = ["macOS Apple silicon", "Linux", "Windows"]
+license_note = "Review the upstream Qwen licence and model card before redistribution."
 
-[cross_platform]
-runtime = "llama.cpp server + GGUF"
-note = "Preferred production fallback for macOS, Windows, and Linux."
+[models.gemma3_4b]
+id = "gemma3:4b"
+role = "Alternative local rewrite model for an explicitly separate evaluation."
+recommended_memory_gib = 24
+download_note = "Alternative download; do not compare results across licences without recording the exact revision."
+recommendation = "Evaluate separately from Qwen; it is not an automatic fallback."
+rank = 5
+platforms = ["macOS Apple silicon", "Linux", "Windows"]
+license_note = "Review Google Gemma terms and the model card before redistribution."

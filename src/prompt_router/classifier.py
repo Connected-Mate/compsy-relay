@@ -7,7 +7,17 @@ from .models import Classification
 
 
 def _contains_any(text: str, terms: Iterable[str]) -> list[str]:
-    return [term for term in terms if term.casefold() in text]
+    """Match configured task terms as words, not arbitrary substrings.
+
+    A substring rule made `author` look like `auth`, which is especially bad
+    when the result spends more on a high-risk model.  The expression works for
+    Unicode word characters as well as English/French multi-word terms.
+    """
+    return [
+        term
+        for term in terms
+        if re.search(r"(?<!\w)" + re.escape(term.casefold()) + r"(?!\w)", text, flags=re.IGNORECASE)
+    ]
 
 
 def classify(prompt: str, config: dict) -> Classification:

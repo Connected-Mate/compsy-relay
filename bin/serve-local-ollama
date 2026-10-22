@@ -1,19 +1,81 @@
-#!/usr/bin/env zsh
+#!/usr/bin/env bash
 set -euo pipefail
 umask 077
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-command -v ollama >/dev/null || { print -u2 "Ollama is required but not installed."; exit 2; }
+command -v ollama >/dev/null || { printf '%s\n' "Ollama is required but not installed." >&2; exit 2; }
 
-mkdir -p "$ROOT_DIR/.state/ollama-models"
-chmod 700 "$ROOT_DIR/.state" "$ROOT_DIR/.state/ollama-models"
+STATE_DIR="$ROOT_DIR/.state"
+OLLAMA_MODELS_DIR="$STATE_DIR/ollama-models"
+mkdir -p "$OLLAMA_MODELS_DIR"
+chmod 700 "$STATE_DIR" "$OLLAMA_MODELS_DIR"
+
+# The process must not inherit provider credentials or proxy configuration.
+# Relay never rewrites the user's Ollama home/configuration; all state that it
+# manages (models and audit logs) stays below this project. `OLLAMA_REMOTES` is
+# a second barrier: even if a future server ignored the cloud-disable flag, its
+# remote-model host is constrained to loopback rather than an Internet hostname.
 export OLLAMA_HOST="127.0.0.1:11435"
-export OLLAMA_MODELS="$ROOT_DIR/.state/ollama-models"
-export OLLAMA_NO_CLOUD=1
+export OLLAMA_MODELS="$OLLAMA_MODELS_DIR"
+export OLLAMA_NO_CLOUD=true
+export OLLAMA_REMOTES="127.0.0.1"
+export OLLAMA_NOHISTORY=1
+export OLLAMA_DEBUG_LOG_REQUESTS=0
 export NO_PROXY="127.0.0.1,localhost,::1"
-unset OLLAMA_API_KEY
+unset OLLAMA_API_KEY HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
 
-print "Starting an isolated Ollama instance at http://$OLLAMA_HOST"
-print "Models are stored only in: $OLLAMA_MODELS"
-print "Ollama cloud features are disabled for this process."
-exec ollama serve
+LOG_FILE="$(mktemp "$STATE_DIR/ollama-server.XXXXXX")"
+chmod 600 "$LOG_FILE"
+server_pid=""
+tail_pid=""
+
+cleanup() {
+  if [[ -n "$tail_pid" ]]; then
+    kill "$tail_pid" 2>/dev/null || true
+  fi
+  if [[ -n "$server_pid" ]]; then
+    kill "$server_pid" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
+printf 'Starting an isolated Ollama instance at http://%s\n' "$OLLAMA_HOST"
+printf 'Relay-managed models and audit logs are private to: %s\n' "$STATE_DIR"
+printf 'Waiting for Ollama to prove that cloud features are disabled...\n'
+
+ollama serve >"$LOG_FILE" 2>&1 &
+server_pid="$!"
+verified=false
+for _ in $(seq 1 50); do
+  if grep -Fq 'Ollama cloud disabled: true' "$LOG_FILE"; then
+    verified=true
+    break
+  fi
+  if grep -Fq 'Ollama cloud disabled: false' "$LOG_FILE"; then
+    printf '%s\n' "Relay refused to start Ollama: the server reported cloud features as enabled." >&2
+    sed -n '1,120p' "$LOG_FILE" >&2
+    exit 3
+  fi
+  if ! kill -0 "$server_pid" 2>/dev/null; then
+    printf '%s\n' "Relay could not start the isolated Ollama server." >&2
+    sed -n '1,120p' "$LOG_FILE" >&2
+    exit 2
+  fi
+  sleep 0.1
+done
+
+if [[ "$verified" != true ]]; then
+  printf '%s\n' "Relay refused to use Ollama because cloud-disable verification timed out." >&2
+  sed -n '1,120p' "$LOG_FILE" >&2
+  exit 3
+fi
+
+printf 'Verified local-only Ollama startup. Audit log: %s\n' "$LOG_FILE"
+tail -n +1 -f "$LOG_FILE" &
+tail_pid="$!"
+
+if wait "$server_pid"; then
+  exit 0
+fi
+exit "$?"

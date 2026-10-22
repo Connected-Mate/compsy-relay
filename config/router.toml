@@ -25,15 +25,20 @@ command = "codex"
 session_scope = "initial-turn"
 
 [targets.codex.models]
-economy = "gpt-5.4-mini"
-balanced = "gpt-5.4-mini"
-quality = "gpt-5.4"
+# Current Codex candidates (July 2026). Availability varies by account and
+# client: the future App Server integration must use model/list before it
+# automatically applies one of these fallbacks.
+economy = "gpt-5.6-luna"
+balanced = "gpt-5.6-terra"
+quality = "gpt-5.6-sol"
 
 [targets.claude]
 command = "claude"
 session_scope = "initial-turn"
 
 [targets.claude.models]
+# Aliases resolve through the active Claude provider and can change. Treat them
+# as session-start candidates, not a discovered per-account catalogue.
 economy = "haiku"
 balanced = "sonnet"
 quality = "opus"
@@ -41,8 +46,11 @@ quality = "opus"
 [routing]
 # Routing is deliberately conservative. Keywords are signals, never policy.
 security_keywords = ["security", "sécurité", "vulnerability", "vulnérabilité", "auth", "authentication", "permission", "secret", "credential", "rgpd", "gdpr", "production", "incident"]
-architecture_keywords = ["architecture", "architect", "migrate", "migration", "refactor", "refonte", "design system", "roadmap", "benchmark", "research", "recherche", "analyse", "implement", "implémente", "build", "construis"]
-simple_keywords = ["rename", "renomme", "format", "formatter", "typo", "explain", "explique", "where is", "où est", "what is", "quelle est"]
+# Avoid generic verbs such as "build" and "implement": those words made
+# small, well-scoped edits look like quality-tier work.  Terms are matched as
+# whole words, so "author" no longer matches "auth".
+architecture_keywords = ["architecture", "architect", "migrate", "migration", "refactor", "refonte", "design system", "roadmap", "benchmark", "research", "recherche", "analyse", "analysis", "incident"]
+simple_keywords = ["rename", "renomme", "renommer", "format", "formatter", "typo", "faute", "corrige", "correct", "fix", "explain", "explique", "where is", "où est", "what is", "quelle est"]
 
 [execution]
 # On a real Codex run, Relay sets CODEX_HOME and CODEX_SQLITE_HOME to this

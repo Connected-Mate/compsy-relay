@@ -121,8 +121,14 @@ def _local_rewrite_envelope(original: str, proposed: str, requires_review: bool)
 
 
 def heuristic_enhance(prompt: str, classification: Classification) -> PromptResult:
-    """Add only compact, non-invented execution constraints to substantial tasks."""
-    if classification.task_kind == "bounded-task":
+    """Add compact constraints only where their likely value exceeds overhead.
+
+    A deterministic helper paragraph was adding hundreds of characters to
+    ordinary edits, which undermines the very token-efficiency hypothesis this
+    project must test. Standard and bounded work now keeps the user text
+    untouched; only complex/high-risk work receives an advisory structure.
+    """
+    if classification.task_kind in {"bounded-task", "standard-engineering"}:
         return PromptResult(text=prompt, method="unchanged", local_processing_used=False)
 
     request_heading = "## Demande utilisateur" if _is_french(prompt) else "## User request"
@@ -138,7 +144,7 @@ def local_enhance(prompt: str, classification: Classification, config: dict[str,
     policy = config["policy"]
     # Calling a local model for a one-line request defeats the routing goal and
     # needlessly exposes even benign text to another process.
-    if classification.task_kind == "bounded-task":
+    if classification.task_kind in {"bounded-task", "standard-engineering"}:
         return heuristic_enhance(prompt, classification)
 
     if not policy.get("local_prompt_processing_allowed", False):

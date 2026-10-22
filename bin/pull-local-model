@@ -39,7 +39,10 @@ fi
 
 export OLLAMA_HOST="127.0.0.1:11435"
 export OLLAMA_MODELS="$ROOT_DIR/.state/ollama-models"
-export OLLAMA_NO_CLOUD=1
+export OLLAMA_NO_CLOUD=true
+export OLLAMA_REMOTES="127.0.0.1"
+export NO_PROXY="127.0.0.1,localhost,::1"
+unset OLLAMA_API_KEY HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
 print "Downloading $MODEL_NAME into the isolated Relay model store."
 print "This explicitly downloads model weights from the configured Ollama registry; inference stays local."
 ollama pull "$MODEL_NAME"
